@@ -1,0 +1,9 @@
+node_modules/
+dist/
+cdk.out/
+cdk-outputs.json
+*.log
+.DS_Store
+.env
+e2e/variants.json
+**/package-lock.json

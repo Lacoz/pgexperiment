@@ -1,0 +1,294 @@
+openapi: 3.1.0
+info:
+  title: ShopOps Demo API
+  version: 1.0.0
+  description: Identical contract for all four durability variants.
+servers:
+  - url: http://localhost:3001
+    description: with-pg-durable
+  - url: http://localhost:3002
+    description: without-pg-durable
+  - url: http://localhost:3003
+    description: with-valkey
+  - url: http://localhost:3004
+    description: with-aws-serverless
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /features:
+    get:
+      summary: List demo features
+      responses:
+        "200":
+          description: Feature catalog
+  /jobs/{id}:
+    get:
+      summary: Get job status/result
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job view
+        "404":
+          description: Not found
+  /metrics/refresh:
+    post:
+      summary: Parallel aggregation refresh
+      responses:
+        "202":
+          description: Job started
+  /metrics:
+    get:
+      summary: Read dashboard metrics
+      responses:
+        "200":
+          description: Metrics
+  /etl/run:
+    post:
+      summary: Run ETL pipeline
+      responses:
+        "202":
+          description: Job started
+  /orders/{id}/process:
+    post:
+      summary: Process order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Job started
+  /archive/start:
+    post:
+      summary: Start scheduled archive loop
+      responses:
+        "202":
+          description: Job started
+  /archive/{id}:
+    delete:
+      summary: Cancel archive loop
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cancelled
+  /approvals:
+    post:
+      summary: Start human approval workflow
+      responses:
+        "202":
+          description: Job started
+  /approvals/{id}/signal:
+    post:
+      summary: Signal approval decision
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approved, rejected]
+      responses:
+        "200":
+          description: Signal accepted
+  /routing/evaluate:
+    post:
+      summary: Conditional branching
+      responses:
+        "202":
+          description: Job started
+  /quotes/race:
+    post:
+      summary: Race with timeout
+      responses:
+        "202":
+          description: Job started
+  /jobs/drain:
+    post:
+      summary: Drain work queue loop
+      responses:
+        "202":
+          description: Job started
+  /kyc/validate:
+    post:
+      summary: Multi-step validation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subjectId:
+                  type: string
+      responses:
+        "202":
+          description: Job started
+  /demo/crash-midway:
+    post:
+      summary: Crash recovery demo
+      responses:
+        "202":
+          description: Job started
+  /reports/build:
+    post:
+      summary: Nested parallel then sequence report
+      responses:
+        "202":
+          description: Job started
+  /inventory/reserve:
+    post:
+      summary: Inventory reservation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku:
+                  type: string
+                qty:
+                  type: integer
+      responses:
+        "202":
+          description: Job started
+  /refunds:
+    post:
+      summary: Refund compensation saga
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orderId:
+                  type: string
+                failShip:
+                  type: boolean
+      responses:
+        "202":
+          description: Job started
+  /reports/nightly/start:
+    post:
+      summary: Nightly report cron starter
+      responses:
+        "202":
+          description: Job started
+  /render/start:
+    post:
+      summary: Start render waiting for webhook
+      responses:
+        "202":
+          description: Job started
+  /hooks/complete:
+    post:
+      summary: Webhook callback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jobId, status]
+              properties:
+                jobId:
+                  type: string
+                status:
+                  type: string
+                  enum: [done, failed]
+      responses:
+        "200":
+          description: Accepted
+  /invoices/{id}/pdf:
+    post:
+      summary: Generate invoice PDF
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Job started
+  /enrich/{id}:
+    post:
+      summary: HTTP enrichment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Job started
+  /bulk/process:
+    post:
+      summary: Bulk per-row processing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                n:
+                  type: integer
+                  default: 50
+      responses:
+        "202":
+          description: Job started
+  /demo/dual-write:
+    post:
+      summary: Dual-write trap demo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  enum: [pg-first, broker-first, fail-after-pg, single-plane]
+      responses:
+        "202":
+          description: Job started
+  /cart/add:
+    post:
+      summary: Sync low-latency cart add
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cartId:
+                  type: string
+                sku:
+                  type: string
+      responses:
+        "200":
+          description: Sync result

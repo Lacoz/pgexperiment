@@ -1,0 +1,40 @@
+services:
+  db:
+    image: ghcr.io/microsoft/pg_durable:0.2.2-pg17
+    platform: linux/amd64
+    environment:
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./sql/000_extension.sql:/docker-entrypoint-initdb.d/000_extension.sql:ro
+      - ./sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ./sql/002_seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: with-pg-durable/api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://postgres:secret@db:5432/postgres
+      PORT: "3001"
+      VARIANT: with-pg-durable
+      ENRICHER_URL: http://mock-enricher:8080/enrich
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+      mock-enricher:
+        condition: service_started
+
+  mock-enricher:
+    build:
+      context: ../shared/mock-enricher
+    ports:
+      - "8081:8080"

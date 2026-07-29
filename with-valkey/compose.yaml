@@ -1,0 +1,69 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5435:5432"
+    volumes:
+      - ./sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ./sql/002_seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  valkey:
+    image: valkey/valkey:8
+    command: ["valkey-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: with-valkey/api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://postgres:secret@postgres:5432/postgres
+      VALKEY_URL: redis://valkey:6379
+      PORT: "3003"
+      VARIANT: with-valkey
+      CHAOS_DUAL_WRITE_MODE: ${CHAOS_DUAL_WRITE_MODE:-}
+      ENRICHER_URL: http://mock-enricher:8080/enrich
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      mock-enricher:
+        condition: service_started
+
+  worker:
+    build:
+      context: ..
+      dockerfile: with-valkey/worker/Dockerfile
+    environment:
+      DATABASE_URL: postgres://postgres:secret@postgres:5432/postgres
+      VALKEY_URL: redis://valkey:6379
+      ENRICHER_URL: http://mock-enricher:8080/enrich
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      mock-enricher:
+        condition: service_started
+
+  mock-enricher:
+    build:
+      context: ../shared/mock-enricher
+    ports:
+      - "8082:8080"

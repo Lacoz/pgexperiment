@@ -1,0 +1,17 @@
+{
+  "name": "shopops-e2e",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "vitest run",
+    "test:e2e:all": "bash scripts/run-all.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9",
+    "zod": "^3.24.2"
+  }
+}

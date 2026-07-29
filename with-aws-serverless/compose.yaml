@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5436:5432"
+    volumes:
+      - ./sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ./sql/002_seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  localstack:
+    image: localstack/localstack:4.3
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: dynamodb,s3,sqs,lambda,stepfunctions,apigateway,cloudformation,iam,sts,logs
+      DEBUG: "0"
+    volumes:
+      - "./scripts/localstack-init.sh:/etc/localstack/init/ready.d/init.sh:ro"
+
+  mock-enricher:
+    build:
+      context: ../shared/mock-enricher
+
+  api:
+    build:
+      context: ..
+      dockerfile: with-aws-serverless/Dockerfile
+    environment:
+      DATABASE_URL: postgres://postgres:secret@postgres:5432/postgres
+      PORT: "3004"
+      VARIANT: with-aws-serverless
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      JOBS_TABLE: shopops-jobs
+      ARTIFACTS_BUCKET: shopops-artifacts
+      ENRICHER_URL: http://mock-enricher:8080/enrich
+    ports:
+      - "3004:3004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      mock-enricher:
+        condition: service_started

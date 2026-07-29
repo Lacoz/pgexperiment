@@ -1,0 +1,16 @@
+{
+  "name": "@shopops/shared",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./schemas/index.ts",
+    "./schemas": "./schemas/index.ts",
+    "./schemas/features.js": "./schemas/features.ts",
+    "./schemas/job.js": "./schemas/job.ts",
+    "./schemas/index.js": "./schemas/index.ts",
+    "./schemas/*": "./schemas/*"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  }
+}
