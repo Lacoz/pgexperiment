@@ -9,7 +9,9 @@ for url in \
   "${BASE_URL_PG_DURABLE:-http://localhost:3001}" \
   "${BASE_URL_WITHOUT:-http://localhost:3002}" \
   "${BASE_URL_VALKEY:-http://localhost:3003}" \
-  "${BASE_URL_AWS:-http://localhost:3004}"
+  "${BASE_URL_AWS:-http://localhost:3004}" \
+  "${BASE_URL_PG_DURABLE_ELIXIR:-http://localhost:3005}" \
+  "${BASE_URL_WITHOUT_ELIXIR:-http://localhost:3006}"
 do
   echo -n "  $url ... "
   for i in $(seq 1 60); do

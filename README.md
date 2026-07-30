@@ -1,74 +1,53 @@
-# ShopOps durability quad-demo
+# ShopOps durability multi-demo
 
-Four parallel TypeScript implementations of the **same ShopOps HTTP API**, comparing durability/orchestration approaches:
+Parallel implementations of the **same ShopOps HTTP API**, comparing durability/orchestration approaches and languages (TypeScript + Elixir).
 
-| Folder | Port | Orchestration |
-|--------|------|----------------|
-| [with-pg-durable](with-pg-durable/) | 3001 | [pg_durable](https://microsoft.github.io/pg_durable/) inside Postgres 17 |
-| [without-pg-durable](without-pg-durable/) | 3002 | Job tables + Node worker (`SKIP LOCKED`) |
-| [with-valkey](with-valkey/) | 3003 | Valkey Streams/Hashes + worker; Postgres for domain data |
-| [with-aws-serverless](with-aws-serverless/) | 3004 | AWS CDK v2 → Lambda/SFN/DDB/S3 (LocalStack) + local Fastify adapter |
+| Folder | Port | Language | Orchestration |
+|--------|------|----------|----------------|
+| [with-pg-durable](with-pg-durable/) | 3001 | TypeScript | [pg_durable](https://microsoft.github.io/pg_durable/) inside Postgres 17 |
+| [without-pg-durable](without-pg-durable/) | 3002 | TypeScript | Job tables + Node worker (`SKIP LOCKED`) |
+| [with-valkey](with-valkey/) | 3003 | TypeScript | Valkey Streams/Hashes + worker; Postgres for domain data |
+| [with-aws-serverless](with-aws-serverless/) | 3004 | TypeScript | AWS CDK v2 → Lambda/SFN/DDB/S3 (LocalStack) |
+| [with-pg-durable-elixir](with-pg-durable-elixir/) | 3005 | **Elixir** | pg_durable via Postgrex (`df.start` / `df.signal`) |
+| [without-pg-durable-elixir](without-pg-durable-elixir/) | 3006 | **Elixir** | Job tables + GenServer worker (`SKIP LOCKED`) |
 
-Shared contract: [shared/openapi.yaml](shared/openapi.yaml) · Zod schemas in [shared/schemas](shared/schemas) · **20 features** under each stack’s `features/`.
+Shared contract: [shared/openapi.yaml](shared/openapi.yaml) · Zod schemas in [shared/schemas](shared/schemas) · **20 features**.
 
 ## Quick start (Podman Compose)
 
 ```bash
-# Terminal 1–4 (can run all at once)
 cd with-pg-durable && podman compose up --build
 cd without-pg-durable && podman compose up --build
 cd with-valkey && podman compose up --build
 cd with-aws-serverless && podman compose up --build
+cd with-pg-durable-elixir && podman compose up --build
+cd without-pg-durable-elixir && podman compose up --build
 ```
 
-> **Note:** `with-pg-durable` uses `ghcr.io/microsoft/pg_durable:0.2.2-pg17` (`platform: linux/amd64`). On Apple Silicon, Podman will emulate amd64.
-
-Health checks:
+> **Note:** pg_durable images use `platform: linux/amd64`. On Apple Silicon, Podman emulates amd64.
 
 ```bash
 curl http://localhost:3001/health
-curl http://localhost:3002/health
-curl http://localhost:3003/health
-curl http://localhost:3004/health
+curl http://localhost:3005/health   # Elixir + pg_durable
+curl http://localhost:3006/health   # Elixir without
 ```
 
 ## E2E parity tests
 
 ```bash
 cd e2e && npm install
-# stacks must be up
-VARIANTS=without,valkey,aws npm test          # subset while pg_durable pulls
-VARIANTS=pg-durable,without,valkey,aws npm run test:e2e:all
+VARIANTS=without-elixir,pg-durable-elixir npm test
+VARIANTS=pg-durable,without,valkey,aws,pg-durable-elixir,without-elixir npm test
 ```
-
-Tests matrix the same cases over each base URL and assert canonical business outcomes. Features tagged `expect-divergence` (PDF engine, HTTP allowlist, dual-write, latency) allow stack-specific fields but still require successful completion / sync cart add.
 
 ## Docs
 
-- [docs/comparison-matrix.md](docs/comparison-matrix.md) — strengths / weak points per feature × stack
-- [docs/chaos-demos.md](docs/chaos-demos.md) — restart / flush / dual-write chaos
-- [docs/aws-service-map.md](docs/aws-service-map.md) — feature → AWS service mapping
-
-## Demo curls
-
-```bash
-# Parallel metrics refresh
-curl -s -X POST http://localhost:3002/metrics/refresh
-# → {"jobId":"...","status":"pending"}
-# poll
-curl -s http://localhost:3002/jobs/<jobId>
-
-# Human approval
-curl -s -X POST http://localhost:3002/approvals
-curl -s -X POST http://localhost:3002/approvals/<jobId>/signal -H 'content-type: application/json' -d '{"decision":"approved"}'
-
-# Sync cart (not durable)
-curl -s -X POST http://localhost:3002/cart/add -H 'content-type: application/json' -d '{"cartId":"cart-demo","sku":"sku-apple"}'
-```
+- [docs/comparison-matrix.md](docs/comparison-matrix.md)
+- [docs/chaos-demos.md](docs/chaos-demos.md)
+- [docs/aws-service-map.md](docs/aws-service-map.md)
 
 ## Design intent
 
-- **pg_durable:** SQL DSL (`~>`, `&`, `|=>`, `df.if`, signals) — minimal app code; weak on arbitrary Node/PDF and unrestricted `df.http()`.
-- **without:** Explicit queues/steps/retries — more code, same DB plane as data.
-- **Valkey:** Fast broker patterns; **dual-write** traps between Postgres and Valkey.
-- **AWS:** Managed Step Functions / Lambda / DynamoDB / S3 via **CDK**; cold starts and multi-service ops as tradeoffs. Local path uses LocalStack + Fastify adapter hosting the same handler module.
+- **pg_durable (TS / Elixir):** SQL DSL — thin app layer; language is interchangeable for the API shell.
+- **without (TS / Elixir):** Explicit queues/workers — same pattern, different runtime (Node vs GenServer).
+- **Valkey / AWS:** Extra durability planes and managed cloud orchestration (TS only in this repo).

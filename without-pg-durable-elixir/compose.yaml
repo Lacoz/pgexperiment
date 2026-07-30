@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5438:5432"
+    volumes:
+      - ./sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ./sql/002_seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+      - ./sql/003_job_tables.sql:/docker-entrypoint-initdb.d/003_job_tables.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgres://postgres:secret@db:5432/postgres
+      PORT: "3006"
+      VARIANT: without-pg-durable-elixir
+      ENRICHER_URL: http://mock-enricher:8080/enrich
+    ports:
+      - "3006:3006"
+    depends_on:
+      db:
+        condition: service_healthy
+      mock-enricher:
+        condition: service_started
+
+  mock-enricher:
+    build:
+      context: ../shared/mock-enricher

@@ -25,4 +25,6 @@ Legend: **S** = strength, **W** = weak point / friction, **~** = acceptable.
 | dual-write-trap | N/A single plane | mild | **W showcase** | **W StartExecution** |
 | sync-low-latency | **W if misused** | S SQL | S SQL | **W cold start** |
 
+Elixir variants (`with-pg-durable-elixir`, `without-pg-durable-elixir`) mirror the first two columns (same strengths/weak points; different language runtime: Bandit/Plug/Postgrex vs Fastify).
+
 Parity: `strict` features must match business `result` fields in e2e. `expect-divergence` allows engine/source/orphanRisk/latency differences.

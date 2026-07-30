@@ -12,6 +12,10 @@ servers:
     description: with-valkey
   - url: http://localhost:3004
     description: with-aws-serverless
+  - url: http://localhost:3005
+    description: with-pg-durable-elixir
+  - url: http://localhost:3006
+    description: without-pg-durable-elixir
 paths:
   /health:
     get:

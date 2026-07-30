@@ -152,7 +152,7 @@ describe.each(getVariants())("features @ $name", (v) => {
     const job = await pollJob(v.baseUrl, start.json.jobId);
     expect(job.status).toBe("completed");
     const r = job.result as { engine: string; artifact: string };
-    expect(["sql-stub", "node", "lambda"]).toContain(r.engine);
+    expect(["sql-stub", "node", "lambda", "elixir"]).toContain(r.engine);
     expect(r.artifact).toBeTruthy();
   });
 
