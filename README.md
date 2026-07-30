@@ -10,6 +10,7 @@ Parallel implementations of the **same ShopOps HTTP API**, comparing durability/
 | [with-aws-serverless](with-aws-serverless/) | 3004 | TypeScript | AWS CDK v2 → Lambda/SFN/DDB/S3 (LocalStack) |
 | [with-pg-durable-elixir](with-pg-durable-elixir/) | 3005 | **Elixir** | pg_durable via Postgrex (`df.start` / `df.signal`) |
 | [without-pg-durable-elixir](without-pg-durable-elixir/) | 3006 | **Elixir** | Job tables + GenServer worker (`SKIP LOCKED`) |
+| [with-pg-durable-azure](with-pg-durable-azure/) | — (Azure) | TS or Elixir API | **Azure HorizonDB** managed pg_durable (**Azure-only**) |
 
 Shared contract: [shared/openapi.yaml](shared/openapi.yaml) · Zod schemas in [shared/schemas](shared/schemas) · **20 features**.
 
@@ -45,9 +46,11 @@ VARIANTS=pg-durable,without,valkey,aws,pg-durable-elixir,without-elixir npm test
 - [docs/comparison-matrix.md](docs/comparison-matrix.md)
 - [docs/chaos-demos.md](docs/chaos-demos.md)
 - [docs/aws-service-map.md](docs/aws-service-map.md)
+- [docs/azure-horizondb.md](docs/azure-horizondb.md) — managed pg_durable on **Azure HorizonDB** (lock-in)
 
 ## Design intent
 
 - **pg_durable (TS / Elixir):** SQL DSL — thin app layer; language is interchangeable for the API shell.
+- **pg_durable on Azure HorizonDB:** same SQL orchestration, managed DB; **cannot run on AWS** (cloud-only SKU).
 - **without (TS / Elixir):** Explicit queues/workers — same pattern, different runtime (Node vs GenServer).
 - **Valkey / AWS:** Extra durability planes and managed cloud orchestration (TS only in this repo).
